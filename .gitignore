@@ -32,3 +32,4 @@ dist-ssr
 
 # Claude Code runtime lock files
 .claude/scheduled_tasks.lock
+dist-artifact

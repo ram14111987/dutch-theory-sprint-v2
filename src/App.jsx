@@ -1,88 +1,29 @@
-import { useMemo, useState } from 'react';
-import {
-  HashRouter,
-  Route,
-  Routes,
-  useLocation,
-} from 'react-router-dom';
-import './App.css';
-
-import AppShell from './components/AppShell.jsx';
-import Home from './routes/Home.jsx';
-import Modules from './routes/Modules.jsx';
-import ModuleDetail from './routes/ModuleDetail.jsx';
+import { useEffect } from 'react';
+import { HashRouter, MemoryRouter, NavLink, Outlet, Route, Routes, Link, useLocation } from 'react-router-dom';
+import './app.css';
+import { connect } from './lib/store.js';
+import Today from './routes/Today.jsx';
+import Learn from './routes/Learn.jsx';
 import Lesson from './routes/Lesson.jsx';
-import NotFound from './routes/NotFound.jsx';
-import Quiz from './routes/Quiz.jsx';
-import Results from './routes/Results.jsx';
-import Review from './routes/Review.jsx';
-import ReviewIndex from './routes/ReviewIndex.jsx';
-import Sprint from './routes/Sprint.jsx';
-import MockExam from './routes/MockExam.jsx';
-import MockExamResults from './routes/MockExamResults.jsx';
-import TopicIndex from './routes/TopicIndex.jsx';
-import TopicOverview from './routes/TopicOverview.jsx';
-import TopicPractice from './routes/TopicPractice.jsx';
-import TopicResults from './routes/TopicResults.jsx';
-import { ResultContext } from './quiz/ResultContext.js';
+import Practise from './routes/Practise.jsx';
+import Run, { Priority } from './routes/Run.jsx';
+import Exams, { Exam } from './routes/Exams.jsx';
+import Attempt from './routes/Attempt.jsx';
+import Progress from './routes/Progress.jsx';
+import { Numbers, Signs, Words } from './routes/Reference.jsx';
 
-function QuizWithFreshKey() {
-  const location = useLocation();
-  return <Quiz key={location.pathname} />;
+// The claude.ai page cannot use "#/path" addresses, so that build keeps the route in memory.
+const Router = import.meta.env.VITE_MEMORY_ROUTER ? MemoryRouter : HashRouter;
+const TABS = [['/', 'Today', 'M4 11 12 4l8 7v9h-5v-6H9v6H4z'], ['/learn', 'Learn', 'M4 5h7v15H4zM13 5h7v15h-7z'], ['/practise', 'Practise', 'M12 3v18M3 12h18M7 7l10 10M17 7 7 17'], ['/exams', 'Exams', 'M5 3h14v18H5zM8 8h8M8 12h8M8 16h5'], ['/progress', 'Progress', 'M4 20V12h4v8zM10 20V4h4v16zM16 20V9h4v11z']];
+function Shell() {
+  const { pathname } = useLocation(), focus = /^\/(lesson|run|priority|exam)(\/|$)/.test(pathname);
+  useEffect(() => { window.scrollTo(0, 0); }, [pathname]);
+  return (<div className={focus ? 'app app--focus' : 'app'}><nav className="nav" aria-label="Main"><Link className="brand" to="/">Dutch Theory Sprint</Link>{TABS.map(([to, t, d]) => <NavLink key={to} to={to} end={to === '/'}><svg viewBox="0 0 24 24" aria-hidden="true"><path d={d} fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" /></svg>{t}</NavLink>)}</nav><main><Outlet /></main></div>);
 }
-
-function ReviewWithFreshKey() {
-  const location = useLocation();
-  return <Review key={location.pathname} />;
+export default function App() {
+  useEffect(() => { connect(); }, []);
+  return (<Router><Routes><Route element={<Shell />}>
+    <Route index element={<Today />} /><Route path="learn" element={<Learn />} /><Route path="lesson/:id" element={<Lesson />} /><Route path="practise" element={<Practise />} /><Route path="run/:mode/:ref?" element={<Run />} /><Route path="priority" element={<Priority />} /><Route path="exams" element={<Exams />} /><Route path="exam/:ref" element={<Exam />} /><Route path="attempt/:id" element={<Attempt />} /><Route path="progress" element={<Progress />} /><Route path="signs" element={<Signs />} /><Route path="words" element={<Words />} /><Route path="numbers" element={<Numbers />} />
+    <Route path="*" element={<p className="empty">This page does not exist. <Link to="/">Go to Today</Link></p>} />
+  </Route></Routes></Router>);
 }
-
-function SprintWithFreshKey() {
-  const location = useLocation();
-  return <Sprint key={location.pathname} />;
-}
-
-function MockExamWithFreshKey() {
-  const location = useLocation();
-  return <MockExam key={location.pathname} />;
-}
-
-function TopicPracticeWithFreshKey() {
-  const location = useLocation();
-  return <TopicPractice key={location.pathname} />;
-}
-
-function App() {
-  const [result, setResult] = useState(null);
-  const ctx = useMemo(() => ({ result, setResult }), [result]);
-
-  return (
-    <ResultContext.Provider value={ctx}>
-      <HashRouter>
-        <Routes>
-          <Route element={<AppShell />}>
-            <Route index element={<Home />} />
-            <Route path="modules" element={<Modules />} />
-            <Route path="modules/:slug" element={<ModuleDetail />} />
-            <Route path="lessons/:slug" element={<Lesson />} />
-            <Route path="quiz/:slug" element={<QuizWithFreshKey />} />
-            <Route path="quiz/:slug/results" element={<Results />} />
-            <Route path="review" element={<ReviewIndex />} />
-            <Route path="review/:slug" element={<ReviewWithFreshKey />} />
-            <Route path="review/:slug/results" element={<Results />} />
-            <Route path="sprint" element={<SprintWithFreshKey />} />
-            <Route path="sprint/results" element={<Results />} />
-            <Route path="exam" element={<MockExamWithFreshKey />} />
-            <Route path="exam/results" element={<MockExamResults />} />
-            <Route path="topics" element={<TopicIndex />} />
-            <Route path="topics/:slug" element={<TopicOverview />} />
-            <Route path="topics/:slug/practice" element={<TopicPracticeWithFreshKey />} />
-            <Route path="topics/:slug/results" element={<TopicResults />} />
-            <Route path="*" element={<NotFound />} />
-          </Route>
-        </Routes>
-      </HashRouter>
-    </ResultContext.Provider>
-  );
-}
-
-export default App;
