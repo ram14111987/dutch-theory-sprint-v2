@@ -1,16 +1,7 @@
-css
-body {
-  margin: 0;
-  font-family: Arial, sans-serif;
-  background: white;
-  color: black;
-}
-
-h1 {
-  font-size: 32px;
-  margin-bottom: 12px;
-}
-
-p {
-  font-size: 18px;
-}
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0d1522);--ink:light-dark(#111a2b,#eef3fa);--mut:light-dark(#4c5b70,#a9b7ca);--line:light-dark(#cfd8e4,#2b3a52);--card:light-dark(#edf3fa,#16223500);--art:light-dark(#dfeaf5,#c9d8e8);--blue:light-dark(#0b57a8,#0b57a8);--link:light-dark(#0b57a8,#8cc0ff);--red:light-dark(#c40f1a,#ff7a80);--ok:light-dark(#14713d,#63d694);--mid:light-dark(#9a5b00,#ffbf66)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 17px/1.5 Overpass,'Segoe UI',Arial,sans-serif;overflow-x:clip}
+h1,h2{line-height:1.08;margin:0;text-wrap:balance}p{margin:0}a{color:var(--link)}button,input,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid #ff8a1f;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}

@@ -1,14 +1,16 @@
 {
   "name": "dutch-theory-sprint-v2",
   "private": true,
-  "version": "1.0.0",
+  "version": "3.0.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "vite build",
     "lint": "eslint .",
     "preview": "npm run build && wrangler dev",
-    "deploy": "npm run build && wrangler deploy"
+    "deploy": "npm run build && wrangler deploy",
+    "build:artifact": "vite build --config vite.artifact.config.js",
+    "test": "node --test tests/*.test.js"
   },
   "dependencies": {
     "react": "^19.2.5",

@@ -1,0 +1,21 @@
+import { useState } from 'react';
+import { Link } from 'react-router-dom';
+import { LESSONS } from '../content/v3/lessons.js';
+import { SIGNS } from '../visuals/signs.js';
+import { useStore } from '../lib/store.js';
+import { Back, Scene, Sign } from '../components/ui.jsx';
+
+export function Signs() {
+  const s = useStore(), [q, setQ] = useState(''), hit = (x) => (x.n + ' ' + x.d + ' ' + x.f).toLowerCase().includes(q.toLowerCase());
+  const fams = [...new Set(Object.values(SIGNS).map((x) => x.f))];
+  return (<><header className="top"><Back to="/learn">Lessons</Back><h1>Road signs</h1><p>{Object.keys(SIGNS).length} signs you should know. Signs you missed have a red edge.</p><input id="sign-search" type="search" placeholder="Search in English or Dutch" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search signs" /><div className="row"><Link className="btn" to="/run/signs">Start the sign trainer</Link></div></header>
+    {fams.map((f) => { const l = Object.entries(SIGNS).filter(([, x]) => x.f === f && hit(x)); return l.length > 0 && <section className="block" key={f}><h2 className="sec">{f}</h2><div className="signgrid">{l.map(([c, x]) => <figure key={c} className={s.answers['sign-' + c]?.miss ? 'miss' : ''}><Sign c={c} size={78} /><figcaption>{x.n}<small lang="nl">{x.d}</small></figcaption></figure>)}</div></section>; })}
+    {!Object.values(SIGNS).some(hit) && <p className="empty">No sign matches “{q}”.</p>}</>);
+}
+export function Words() {
+  const [q, setQ] = useState(''), all = LESSONS.flatMap((l) => (l.terms || []).map(([a, b]) => ({ a, b, l }))).filter((x, i, y) => y.findIndex((z) => z.a === x.a) === i).sort((x, y) => x.a.localeCompare(y.a, 'nl')).filter((x) => (x.a + x.b).toLowerCase().includes(q.toLowerCase()));
+  return (<><header className="top"><Back to="/learn">Lessons</Back><h1>Dutch words</h1><p>The exam can be in English, but signs and sub-plates are in Dutch.</p><input id="word-search" type="search" placeholder="Search" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search words" /></header>
+    <dl className="words">{all.map((x) => <div key={x.a}><dt lang="nl">{x.a}</dt><dd>{x.b}</dd><Link to={'/lesson/' + x.l.id}>{x.l.title}</Link></div>)}</dl>{!all.length && <p className="empty">No word matches “{q}”.</p>}</>);
+}
+const NUM = [['Speed', { A: 'speeds' }, [['50 km/h', 'built-up area'], ['80 km/h', 'outside built-up areas'], ['100 km/h', 'autoweg, and most motorways from 6:00 to 19:00'], ['130 km/h', 'motorway without other signs'], ['90 km/h', 'car with trailer up to 3,500 kg on a motorway or autoweg'], ['15 km/h', 'erf']]], ['Stopping and parking', { A: 'disc:14:30' }, [['5 m', 'no stopping before a zebra, no parking near a junction'], ['12 m', 'from a bus stop sign without markings'], ['½ hour', 'you may round up the parking disc']]], ['Distance', { A: 'gap:2' }, [['2 seconds', 'to the car ahead, more in bad weather'], ['14 m', 'travelled per second at 50 km/h'], ['x 4', 'braking distance when the speed doubles'], ['30 m', 'warning triangle'], ['240, 160, 80 m', 'posts before a level crossing']]], ['Visibility', { A: 'fog:40' }, [['50 m', 'rear fog light only below this, in fog or snow']]], ['People', { A: 'child:front' }, [['1.35 m', 'child seat until this height'], ['0.2', 'promille in the first 5 years'], ['0.5', 'promille after that'], ['15 min', 'break every 2 hours']]], ['Car and licence', { A: 'trail:2000 kg,1500 kg' }, [['1.6 mm', 'minimum tread depth'], ['1 m', 'load behind the car'], ['750 kg', 'trailer you may always tow with B'], ['3,500 kg', 'car, or car and heavier trailer together'], ['8', 'passengers besides the driver'], ['4, 6, 8 years', 'APK for petrol and electric, then yearly'], ['3 years', 'first APK for diesel and gas, then yearly']]], ['The exam', { A: 'exam' }, [['50', 'questions that count'], ['30 min', 'time'], ['44', 'correct answers to pass']]]];
+export const Numbers = () => (<><header className="top"><Back to="/learn">Lessons</Back><h1>Numbers to know</h1><p>Read this page on the evening before your exam.</p></header>{NUM.map(([t, v, l]) => <section className="nums" key={t}><Scene v={v} small /><div><h2>{t}</h2><dl>{l.map(([a, b]) => <div key={a + b}><dt>{a}</dt><dd>{b}</dd></div>)}</dl></div></section>)}</>);
