@@ -3,15 +3,16 @@ import { Link } from 'react-router-dom';
 import { draw } from '../visuals/draw.js';
 import { signSvg } from '../visuals/signs.js';
 
-export function Scene({ v, small, tap, chosen, answer, onTap }) {
+export function Scene({ v, small, tap, chosen, answer, onTap, order }) {
   const ref = useRef(null), html = useMemo(() => ({ __html: draw(v) }), [v]);
   useEffect(() => {
     if (!tap) return;
     ref.current.querySelectorAll('[data-v]').forEach((g) => {
       const i = Number(g.dataset.v);
       g.setAttribute('tabindex', '0'); g.setAttribute('role', 'button'); g.setAttribute('aria-label', 'Road user ' + i);
-      g.classList.toggle('on', chosen === i); g.classList.toggle('good', answer === i);
+      g.classList.toggle('on', chosen === i || !!order?.includes(i)); g.classList.toggle('good', answer === i);
     });
+    ref.current.querySelectorAll('[data-b]').forEach((b) => { const k = order ? order.indexOf(Number(b.dataset.b)) : -1; b.style.display = k < 0 ? 'none' : ''; b.querySelector('text').textContent = k + 1; });
   });
   const hit = (e) => { if (!tap || !onTap) return; const g = e.target.closest?.('[data-v]'); if (g) onTap(Number(g.dataset.v)); };
   return <div ref={ref} className={'pic' + (small ? ' pic--s' : '') + (tap ? ' pic--tap' : '')} onClick={hit} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); hit(e); } }} dangerouslySetInnerHTML={html} />;

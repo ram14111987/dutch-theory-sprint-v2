@@ -6,11 +6,11 @@ A visual study app in English for the Dutch (CBR) car theory exam, category B. R
 
 - **46 lessons, 174 cards** in the 8 topics of the CBR exam plan. Every card has a drawing. Lessons include notes for people who learned to drive abroad.
 - **414 questions, all with a picture**: 220 new, 90 kept from v1 after a rules check, and one per road sign. Types: single choice, yes/no, several answers, number, put in order, and tap in the picture.
-- **8 module tests**, 4 fixed **mock exams** (50 questions, 30 minutes, 44 to pass) and an endless **smart exam** that leans towards weak lessons. The 200 mock exam questions never appear in practice before that exam was taken.
+- **8 module tests**, 5 fixed **mock exams** (50 questions, 30 minutes, 44 to pass; exam 5 follows the style of the public CBR samples) and an endless **smart exam** that leans towards weak lessons. The 250 mock exam questions never appear in practice before that exam was taken.
 - **Priority trainer** with endless generated junctions, a **sign trainer**, a sign library, a Dutch word list and a page with numbers to know.
 - **Progress**: every lesson, test and exam attempt is stored with score, time, topic scores and each answer. The app shows weak areas, trends, an exam estimate and a daily plan.
 
-The questions are original. CBR exam questions are confidential and are not used.
+The questions are original. The public CBR samples were used only to learn the question types; no CBR text or picture is copied.
 
 ## Run
 

@@ -17,8 +17,8 @@ test('questions are complete, unique and gradable', () => {
   assert.equal(new Set(BANK.map((q) => q.id)).size, BANK.length);
   for (const q of BANK) { assert.ok(q.why && q.t, q.id); assert.ok(LESSONS.some((l) => l.id === q.sk), q.id); if (q.a) assert.equal(new Set(q.a).size, q.a.length, q.id); assert.ok(grade(q, right(q)), q.id); assert.ok(!grade(q, undefined), q.id); assert.ok(!grade(q, ''), q.id); }
 });
-test('four mock exams of 50, no overlap, 8 topics each', () => {
-  assert.equal(MOCKS.length, 4); assert.equal(new Set(MOCKS.flat()).size, 200);
+test('five mock exams of 50, no overlap, 8 topics each', () => {
+  assert.equal(MOCKS.length, 5); assert.equal(new Set(MOCKS.flat()).size, 250);
   for (const m of MOCKS) { assert.equal(m.length, EXAM.size); assert.equal(byTopic(m.map((id) => ({ id, ok: true }))).filter((t) => t.n >= 2).length, 8); }
 });
 test('practice never shows an exam question before that exam was taken', () => {
