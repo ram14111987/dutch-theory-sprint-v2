@@ -3,9 +3,10 @@
 import { LESSONS, TOPICS } from '../content/v3/lessons.js';
 import { NEW } from '../content/v3/questions.js';
 import { REVIEWED } from '../content/v3/reviewed.js';
+import { STYLE } from '../content/v3/examstyle.js';
 import { SIGNS } from '../visuals/signs.js';
 
-export const EXAMS = 4;
+export const EXAMS = 4; // dealt from the bank; exam 5 has its own questions in the style of the CBR samples
 export const EXAM = { size: 50, pass: 44, seconds: 30 * 60 };
 export const SKILL = Object.fromEntries(LESSONS.map((l) => [l.id, l]));
 export const TOPIC = Object.fromEntries(TOPICS.map((t) => [t.id, t]));
@@ -22,14 +23,14 @@ export const SIGN_Q = Object.entries(SIGNS).map(([code, s], i) => {
   const wrong = [...near, ...shuffle(fam, rng(i + 7)), ...shuffle(any, rng(i + 99))].slice(0, 2).map((c) => SIGNS[c].n);
   return { id: 'sign-' + code, sk: SIGN_SKILL[s.f], sign: code, k: 'one', t: 'What does this sign mean?', a: [s.n, ...wrong], ok: [0], why: `${s.n}. In Dutch: ${s.d}.`, v: { S: [code] } };
 });
-export const BANK = [...NEW, ...REVIEWED, ...SIGN_Q];
+export const BANK = [...NEW, ...REVIEWED, ...SIGN_Q, ...STYLE];
 export const BY_ID = Object.fromEntries(BANK.map((q) => [q.id, q]));
 
 // Deal the mock exams. Every lesson keeps at least two questions for practice.
 const held = Object.fromEntries(TOPICS.map((t) => [t.id, []]));
 for (const t of TOPICS) {
   const lists = LESSONS.filter((l) => l.topic === t.id).map((l) => {
-    const own = BANK.filter((q) => q.sk === l.id && !q.sign);
+    const own = BANK.filter((q) => q.sk === l.id && !q.sign && !q.id.startsWith('x5-'));
     return own.filter((_, i) => i !== 0 && i !== 2);
   });
   if (t.id === 'signs') lists.push(shuffle(SIGN_Q.filter((q) => SKILL[q.sk].topic === 'signs'), rng(5)).slice(0, 16));
@@ -39,10 +40,11 @@ for (const t of TOPICS) {
 const spare = [];
 for (const t of TOPICS) { // a topic without enough questions is topped up from the largest ones
   const short = t.q * EXAMS - held[t.id].length;
-  if (short > 0) { const from = BANK.filter((q) => ['use', 'prio'].includes(topicOf(q)) && !q.sign && !held[topicOf(q)].includes(q) && !spare.includes(q) && BANK.filter((x) => x.sk === q.sk && !x.sign && !held[topicOf(q)].includes(x)).length > 2); spare.push(...from.filter((_, i) => i % 5 === 3).slice(0, short)); }
+  if (short > 0) { const from = BANK.filter((q) => ['use', 'prio'].includes(topicOf(q)) && !q.sign && !q.id.startsWith('x5-') && !held[topicOf(q)].includes(q) && !spare.includes(q) && BANK.filter((x) => x.sk === q.sk && !x.sign && !x.id.startsWith('x5-') && !held[topicOf(q)].includes(x)).length > 2); spare.push(...from.filter((_, i) => i % 5 === 3).slice(0, short)); }
 }
 const deal = (e) => { const own = TOPICS.flatMap((t) => held[t.id].filter((_, i) => i % EXAMS === e)); return own; };
 const dealt = Array.from({ length: EXAMS }, (_, e) => deal(e));
 for (const d of dealt) while (d.length < EXAM.size && spare.length) d.push(spare.shift());
 export const MOCKS = dealt.map((d, e) => shuffle(d, rng(e + 1)).map((q) => q.id));
+MOCKS.push(STYLE.map((q) => q.id));
 export const HELD = Object.fromEntries(MOCKS.flatMap((ids, e) => ids.map((id) => [id, e])));

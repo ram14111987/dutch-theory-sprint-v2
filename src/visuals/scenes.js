@@ -1,6 +1,6 @@
 import { SIGNS, signSvg, G } from './signs.js';
 // Traffic situations drawn from above. J = junction, B = roundabout, R = straight road.
-const COL={red:'#d9232e',green:'#1f9d55',yellow:'#f2b705',white:'#f7f7f5',grey:'#8b9199',purple:'#7b4bc4',orange:'#ee7a1a',black:'#2b2f36',me:'#1466d8'};
+const COL={red:'#d9232e',green:'#1f9d55',yellow:'#f2b705',white:'#f7f7f5',grey:'#8b9199',purple:'#7b4bc4',orange:'#ee7a1a',black:'#2b2f36',me:'#1466d8',own:'#fbfbf9'};
 const LEN={car:46,van:54,truck:84,bus:92,tram:104,bike:28,moped:28,moto:30,ped:16,blind:16,amb:56,police:46,horse:34,tractor:44};
 const NAME={van:'van',truck:'lorry',bus:'bus',tram:'tram',bike:'cyclist',moped:'moped rider',moto:'motorcyclist',ped:'pedestrian',blind:'blind pedestrian',amb:'ambulance',police:'police car',horse:'horse rider',tractor:'tractor'};
 const vname=v=>v.me?'you':v.type==='car'||v.type==='van'||v.type==='truck'?`the ${v.col} ${v.type==='car'?'car':NAME[v.type]}`:`the ${NAME[v.type]}`;
@@ -25,7 +25,7 @@ function veh(t,c,o={}){const f=COL[c]||COL.grey,L=LEN[t]||46,h=L/2;let s;
 const ROT={S:0,W:90,N:180,E:270},RIGHT={S:'E',E:'N',N:'W',W:'S'},OPP={S:'N',N:'S',E:'W',W:'E'};
 const rot=(x,y,a)=>{const r=a*Math.PI/180,X=x-200,Y=y-200;return[200+X*Math.cos(r)-Y*Math.sin(r),200+X*Math.sin(r)+Y*Math.cos(r)]};
 const rel=v=>v.to===OPP[v.from]?'s':v.to===RIGHT[v.from]?'r':'l';
-function parseV(s,me){const p=s.split(' ');if(me)return{me:1,from:p[0][0],to:p[0][1],type:'car',col:'me'};
+function parseV(s,me){const p=s.split(' ');if(me)return{me:1,from:p[0][0],to:p[0][1],type:'car',col:p[1]||'me'};
  if(p[1]==='ped'||p[1]==='blind')return{type:p[1],arm:p[0][0],side:p[0][1]||'R',col:p[2]||'orange'};
  return{from:p[0][0],to:p[0][1],type:p[1],col:p[2]||({bike:'green',moped:'purple',moto:'black',tractor:'green'}[p[1]]||'red'),sir:p.includes('siren')}}
 function parseJ(j){return{...j,arms:j.arms||'NESW',gw:j.gw||'',un:j.un||'',z:j.z||'',v:[parseV(j.me,1),...(j.o||[]).map(x=>parseV(x))]}}
@@ -84,10 +84,11 @@ function drawJ(j0){const j=parseJ(j0);let s='<rect width="400" height="400" fill
   const z=j.z.includes(v.from),x=v.type==='bike'||v.type==='moped'?236:222,L=LEN[v.type],side=j.v.some(o=>o!==v&&o.from===v.from)&&x===222,cx=side?214:x,y=(z?296:264)+L/2+(j.v.some(o=>o!==v&&o.from===v.from&&o.type==='bike')&&v.type==='bike'?-2:0),r=rel(v);
   const pts=pathPts(v).map(p=>side&&p[0]===222?[214,p[1]]:p);
   veh1+=`<g transform="rotate(${ROT[v.from]} 200 200)" data-v="${i}" class="vh"><polyline points="${[[cx,y-L/2],...pts].map(p=>p.map(n=>n.toFixed(1)).join()).join(' ')}" fill="none" stroke="${v.type==='tram'?'#0fb5bf':v.type==='bus'?'#c4182b':v.type==='amb'?'#ffd400':v.type==='police'?'#fff':COL[v.col]||'#fff'}" stroke-width="4.500" stroke-dasharray="9 6" marker-end="url(#ah)"/><g transform="translate(${cx} ${y})"><g class="mv">${veh(v.type,v.col,{ind:r==='r'?'R':r==='l'?'L':'',sir:v.sir})}</g></g><rect x="${cx-22}" y="${y-L/2-4}" width="44" height="${L+8}" fill="transparent"/></g>`;
-  if(v.me){const[tx1,ty1]=rot(cx-42,y,ROT[v.from]);tags+=tag(tx1,ty1,'You')}});
+  if(j.nb){const[bx,by]=rot(cx,y,ROT[v.from]);tags+=`<g class="nb" data-b="${i}" transform="translate(${bx} ${by})"><circle r="17" fill="#0b57a8" stroke="#fff" stroke-width="3"/><text y="8" font-size="22" font-weight="800" text-anchor="middle" fill="#fff" font-family="Overpass,Arial"></text></g>`}
+  if(v.me&&v.col!=='own'){const[tx1,ty1]=rot(cx-42,y,ROT[v.from]);tags+=tag(tx1,ty1,'You')}});
  return wrap('<defs><marker id="ah" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="3.600" markerHeight="3.600" orient="auto"><path d="M0 0 10 5 0 10z" fill="context-stroke"/></marker></defs>'+s+veh1+tags+(j.x||''))}
 // roundabout: me enters from S; ring vehicles at angle (0 = south, clockwise 90 = west); o:["250 car red"]
-function drawB(b){let s='<rect width="400" height="400" fill="#a9c48c"/>';const ra=b.cyc?128:104;
+function drawB(b){const own=b.w?'own':'me',tag2=(x,y)=>b.w?'':tag(x,y,'You');let s='<rect width="400" height="400" fill="#a9c48c"/>';const ra=b.cyc?128:104;
  for(const a of'NESW')s+=`<rect transform="rotate(${ROT[a]} 200 200)" x="150" y="200" width="100" height="200" fill="#d8d3c8"/>`;
  s+=`<circle cx="200" cy="200" r="${ra+10}" fill="#d8d3c8"/>`;
  if(b.cyc)s+=`<circle cx="200" cy="200" r="128" fill="none" stroke="#b5533f" stroke-width="18"/>`;
@@ -100,11 +101,11 @@ function drawB(b){let s='<rect width="400" height="400" fill="#a9c48c"/>';const 
  const out=[];(b.o||[]).forEach((o,i)=>{const p=o.split(' '),a=+p[0],r=p[1]==='bike'?128:74;const th=(a)*Math.PI/180;const x=200-r*Math.sin(th),y=200+r*Math.cos(th);
   out.push(`<g data-v="${i+1}" class="vh" transform="translate(${x} ${y}) rotate(${a+90})"><g><g class="mv" style="--dy:20px">${veh(p[1],p[2]||(p[1]==='bike'?'green':'red'),{ind:p[3]})}</g></g><circle r="26" fill="transparent"/></g>`)});
  let me=b.me||'in',mx=219,my=b.cyc?372:336,mr=0;if(me==='out'){const th=-68*Math.PI/180;mx=200-74*Math.sin(th);my=200+74*Math.cos(th);mr=38}
- if(me==='out')out.push(`<g transform="translate(${mx} ${my}) rotate(${mr})"><g class="mv" style="--dy:16px">${veh('car','me',{ind:'R'})}</g></g>${tag(mx-54,my-6,'You')}<path d="M${mx+14} ${my-22}Q306 210 ${b.cyc?366:346} 219" fill="none" stroke="#1466d8" stroke-width="4.500" stroke-dasharray="9 6"/>`);
- else out.push(`<g transform="translate(${mx} ${my})"><g class="mv">${veh('car','me')}</g></g>${tag(mx-46,my+8,'You')}`);
+ if(me==='out')out.push(`<g transform="translate(${mx} ${my}) rotate(${mr})"><g class="mv" style="--dy:16px">${veh('car',own,{ind:'R'})}</g></g>${tag2(mx-54,my-6)}<path d="M${mx+14} ${my-22}Q306 210 ${b.cyc?366:346} 219" fill="none" stroke="#1466d8" stroke-width="4.500" stroke-dasharray="9 6"/>`);
+ else out.push(`<g transform="translate(${mx} ${my})"><g class="mv">${veh('car',own)}</g></g>${tag2(mx-46,my+8)}`);
  return wrap(s+out.join(''))}
 // road: l = lane string, e.g. 'd-u' ; u up, d down, c cycle lane (up), h hard shoulder, k pavement, p parking strip, b bus lane
-function drawR(r){const W={u:56,d:56,c:26,h:44,k:34,p:34,b:56,t:56},toks=[...r.l],lanes=toks.filter(t=>W[t]),tw=lanes.reduce((n,t)=>n+W[t],0);let x=(400-tw)/2,s='<rect width="400" height="400" fill="#a9c48c"/>';
+function drawR(r){const own=r.w?'own':'me';const W={u:56,d:56,c:26,h:44,k:34,p:34,b:56,t:56},toks=[...r.l],lanes=toks.filter(t=>W[t]),tw=lanes.reduce((n,t)=>n+W[t],0);let x=(400-tw)/2,s='<rect width="400" height="400" fill="#a9c48c"/>';
  for(const[X,Y,R]of[[28,80,20],[34,250,26],[372,130,24],[366,320,20]])s+=`<circle cx="${X}" cy="${Y}" r="${R}" fill="#6f9a55"/><circle cx="${X-5}" cy="${Y-5}" r="${R*.55}" fill="#83ad68"/>`;
  const X=[];let lines='';for(const t of toks){if(W[t]){s+=`<rect x="${x-.5}" y="0" width="${W[t]+1}" height="400" fill="${{c:'#b5533f',k:'#d8d3c8',p:'#8d9197',t:'#6b7078'}[t]||'#5b6068'}"/>`;if(t==='b')s+=`<text transform="translate(${x+28} 90)" font-size="22" font-weight="800" fill="#fff" text-anchor="middle" font-family="Overpass,Arial">${r.bt||'BUS'}</text>`;if(t==='c')for(const y of[60,230])s+=`<g transform="translate(${x+4} ${y}) scale(.18)" color="#fff">${G.bike}</g>`;if(t==='t')s+=`<path d="M${x+16} 0V400M${x+40} 0V400" stroke="#d5dadf" stroke-width="2.500"/>`;X.push(x+W[t]/2);x+=W[t]}
   else{const L=(o,d)=>`<path d="M${x+o} 0V400" stroke="${r.yl?'#ffc400':'#fff'}" stroke-width="3.500" ${d?'stroke-dasharray="20 16"':''}/>`;
@@ -115,7 +116,7 @@ function drawR(r){const W={u:56,d:56,c:26,h:44,k:34,p:34,b:56,t:56},toks=[...r.l
  (r.o||[]).forEach((q,i)=>{const p=q.split(' '),k=+p[0],vx=X[Math.floor(k)]+(k%1?(k%1)*56:0),y=+p[1],t=p[2],c=p[3]||({bike:'green',ped:'orange',blind:'orange',moped:'purple',moto:'black'}[t]||'red'),ln=lanes[Math.floor(k)],op=p.slice(4),a=op.includes('left')?-90:op.includes('right')?90:op.includes('flip')?180:ln==='d'?180:0;
   const dy=op.find(z=>/^@-?\d+$/.test(z));o.push(`<g data-v="${i+1}" class="vh" transform="translate(${vx} ${y}) rotate(${a})"><g class="mv" style="--dy:${dy?dy.slice(1):(op.includes('still')?0:60)}px">${veh(t,c,{ind:op.includes('L')?'L':op.includes('R')?'R':'',sir:op.includes('siren')})}${op.includes('brake')?`<path d="M-10 ${LEN[t]/2-1}h6M4 ${LEN[t]/2-1}h6" stroke="#ff2a1a" stroke-width="5"/>`:''}${op.includes('door')?`<path d="M-12-4-30-8" stroke="${COL[c]}" stroke-width="5"/>`:''}</g><rect x="-24" y="-${LEN[t]/2+4}" width="48" height="${LEN[t]+8}" fill="transparent"/></g>`)});
  if(r.me){const p=r.me.split(' '),mx=X[+p[0]],y=+p[1],k=p[2];if(k==='L'||k==='R'){const nx=X[+p[0]+(k==='L'?-1:1)];s+=`<path d="M${mx} ${y-26}C${mx} ${y-70} ${nx} ${y-60} ${nx} ${y-120}" fill="none" stroke="#6db1ff" stroke-width="4.500" stroke-dasharray="9 6"/>`}
-  o.push(`<g transform="translate(${mx} ${y})"><g class="mv" style="--dy:70px">${veh('car','me',{ind:k==='L'||k==='R'?k:''})}</g></g>${tag(mx,y+38,'You')}`)}
+  o.push(`<g transform="translate(${mx} ${y})"><g class="mv" style="--dy:70px">${veh('car',own,{ind:k==='L'||k==='R'?k:''})}</g></g>${r.w?'':tag(mx,y+38,'You')}`)}
  for(const[c,sx,sy,z]of r.s||[])o.push(miniSign(c,sx,sy,z||.5));
  if(r.m){let i=0;o.push(`<rect x="${(400-tw)/2-8}" y="24" width="${tw+16}" height="6" fill="#8b9199"/>`);lanes.forEach((t,k)=>{const m=r.m[i++];if(!m)return;const cx=X[k];o.push(`<rect x="${cx-21}" y="6" width="42" height="42" rx="4" fill="#0c0d10"/>`+(m==='X'?`<path d="M${cx-11} 16l22 22M${cx+11} 16l-22 22" stroke="#ff3b30" stroke-width="5"/>`:m==='^'?`<path d="M${cx} 41V15M${cx-10} 30l10 11 10-11" stroke="#2ee06f" stroke-width="5" fill="none"/>`:m==='<'?`<path d="M${cx+11} 15l-20 22M${cx-10} 22v16h16" stroke="#fff" stroke-width="4.500" fill="none"/>`:m==='>'?`<path d="M${cx-11} 15l20 22M${cx+10} 22v16h-16" stroke="#fff" stroke-width="4.500" fill="none"/>`:`${/r$/.test(m)?`<circle cx="${cx}" cy="27" r="18" fill="none" stroke="#ff3b30" stroke-width="3"/>`:''}<text x="${cx}" y="34" font-size="19" font-weight="800" text-anchor="middle" fill="#fff" font-family="Overpass,Arial">${m.replace('r','')}</text>`))})}
  return wrap(s+o.join('')+(r.x||''))}
@@ -142,6 +143,7 @@ house:c=>`<rect x="-90" y="-150" width="180" height="150" fill="${c||'#a9583f'}"
 cone:()=>`<path d="M-9 0 0-34 9 0z" fill="#ff6a13"/><path d="M-6-11h12l-2-8h-8z" fill="#fff"/>`,
 tri:()=>`<path d="M0-26 17 2h-34z" fill="#fff" stroke="#d3121d" stroke-width="6" stroke-linejoin="round"/>`,
 };
+const near=(x0,z0,x,z,pos)=>{const[X0,Y0,k0]=pos(x0,z0),[X,Y,k]=pos(x,z);return`class="clip" style="--cx:${((X0-X)/k).toFixed(1)}px;--cy:${((Y0-Y)/k).toFixed(1)}px;--cs:${(k0/k).toFixed(3)}"`};
 function drawP(p){const HY=150,W=400,H=330,night=p.sky==='night',fog=p.sky==='fog',col=(a,b)=>night?b:a;
  const pos=(x,z)=>[200+(x*108)/z,HY+150/z,1.95/z];
  let s=`<defs><linearGradient id="sk${p.sky||''}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${{night:'#0b1330',fog:'#b9c1c7',rain:'#76848f',sun:'#ffcf73',dusk:'#48507a'}[p.sky]||'#6fb4e8'}"/><stop offset="1" stop-color="${{night:'#1d2a52',fog:'#d2d8dc',rain:'#a9b4bb',sun:'#fff3cf',dusk:'#f09a6a'}[p.sky]||'#d9eefb'}"/></linearGradient></defs><rect width="${W}" height="${HY+2}" fill="url(#sk${p.sky||''})"/>`;
@@ -152,17 +154,19 @@ function drawP(p){const HY=150,W=400,H=330,night=p.sky==='night',fog=p.sky==='fo
  if(p.walk!==0)s+=strip(a-.55,a,col('#cfc9bd','#4b4d50'))+strip(b,b+.55,col('#cfc9bd','#4b4d50'));
  s+=strip(a,b,p.snow?'#cbd5db':col('#666c74','#33373d'));if(p.cyc)s+=strip(b,b+.42,col('#b5533f','#5e3128'));
  if(p.icy)s+=`<path d="M${q(a,2.6)} ${q(a,1.6)} ${q(b,1.6)} ${q(b,2.6)}z" fill="#cfe9f7" opacity=".7"/>`;
- for(const x of L.slice(1,-1).concat(p.mid===0?[]:L.length===2?[-.5]:[]))for(let z=.9;z<14;z*=1.42){const z2=p.solid?z*1.43:z*1.2;s+=`<path d="M${q(x-.02,z)} ${q(x-.02,z2)} ${q(x+.02,z2)} ${q(x+.02,z)}z" fill="#fff"/>`}
+ if(p.cl)s+='<g class="dash">';for(const x of L.slice(1,-1).concat(p.mid===0?[]:L.length===2?[-.5]:[]))for(let z=.9;z<14;z*=1.42){const z2=p.solid?z*1.43:z*1.2;s+=`<path d="M${q(x-.02,z)} ${q(x-.02,z2)} ${q(x+.02,z2)} ${q(x+.02,z)}z" fill="#fff"/>`}
+ if(p.cl)s+='</g>';
+ for(const[x,t]of p.ln||[]){const c={y:'#ffc400',Y:'#ffc400',b:'#1466d8'}[t]||'#fff',w=.028;if(t==='-'||t==='Y')for(let z=.9;z<14;z*=1.42)s+=`<path d="M${q(x-w,z)} ${q(x-w,z*1.2)} ${q(x+w,z*1.2)} ${q(x+w,z)}z" fill="${c}"/>`;else s+=strip(x-w,x+w,c)}
  if(p.z){for(let x=a+.06;x<b;x+=.24)s+=`<path d="M${q(x,p.z)} ${q(x,p.z*1.3)} ${q(x+.12,p.z*1.3)} ${q(x+.12,p.z)}z" fill="#fff"/>`}
  if(p.st){for(let x=-.42;x<.44;x+=.19)s+=`<path d="M${q(x,p.st*1.14)} ${q(x+.15,p.st*1.14)} ${q(x+.075,p.st)}z" fill="#fff"/>`}
  if(p.cross)s+=`<path d="M0 ${pos(0,p.cross)[1]}H400V${pos(0,p.cross*1.45)[1]}H0z" fill="${col('#666c74','#33373d')}"/>`;
  if(p.rail)s+=`<path d="M0 ${pos(0,p.rail)[1]}H400V${pos(0,p.rail*1.3)[1]}H0z" fill="#7a6f60"/><path d="M0 ${pos(0,p.rail*1.06)[1]}H400M0 ${pos(0,p.rail*1.22)[1]}H400" stroke="#dfe3e6" stroke-width="2"/>`;
- const it=[];const wide=Math.max(b,.5);const deco=p.bg==='town'?['house -3.1 5','house -3.3 8 #8d9aa5','house 2.2 6 #b98a5a','house 2.4 9','tree -2.3 3.4','tree 1.6 4.4']:p.bg==='mway'?['tree -4.4 7','tree 3.4 8','tree 4 6']:p.bg==='none'?[]:['tree -2.7 3.6','tree 2 4.6','tree -3 6','tree 2.5 7','tree -3.4 9'];(deco.map(d=>{const q=d.split(' ');if(+q[1]>0)q[1]=+q[1]+wide-.5;else q[1]=+q[1]+Math.min(a+1.5,0);return q.join(' ')})).concat(p.o||[]).forEach(o=>{const[t,x,z,c,...r]=o.split(' ');const[X,Y,k]=pos(+x,+z);let g=PV[t](COL[c]||c||'#8b9199');
+ const it=[];const wide=Math.max(b,.5);const deco=p.bg==='town'?['house -3.1 5','house -3.3 8 #8d9aa5','house 2.2 6 #b98a5a','house 2.4 9','tree -2.3 3.4','tree 1.6 4.4']:p.bg==='mway'?['tree -4.4 7','tree 3.4 8','tree 4 6']:p.bg==='none'?[]:['tree -2.7 3.6','tree 2 4.6','tree -3 6','tree 2.5 7','tree -3.4 9'];(deco.map(d=>{const q=d.split(' ');if(+q[1]>0)q[1]=+q[1]+wide-.5;else q[1]=+q[1]+Math.min(a+1.5,0);return q.join(' ')})).concat(p.o||[]).forEach(o=>{const[t,x,z,c,...r]=o.split(' ');const[X,Y,k]=pos(+x,+z);const fr=r.find(e=>e.startsWith('f:')),mv=p.cl&&!r.includes('=')?(fr?fr.slice(2).split(',').map(Number):[+x,+z+p.cl]):null;let g=PV[t](COL[c]||c||'#8b9199');
   if(r.includes('brake'))g+=`<g fill="#ff2a1a"><rect x="-35" y="-31" width="13" height="10" rx="2"/><rect x="22" y="-31" width="13" height="10" rx="2"/><rect x="-10" y="-57" width="20" height="4"/></g>`;
   if(r.includes('L'))g+=`<circle class="blink" cx="-34" cy="-34" r="7" fill="#ff9d00"/>`;if(r.includes('R'))g+=`<circle class="blink" cx="34" cy="-34" r="7" fill="#ff9d00"/>`;
   if(r.includes('blue'))g+=`<g class="blink" fill="#1a6dff"><circle cx="-18" cy="-${t==='van'?96:62}" r="8"/><circle cx="18" cy="-${t==='van'?96:62}" r="8"/></g>`;
   if(r.includes('beam'))g+=`<circle cx="-27" cy="-25" r="34" fill="#fff" opacity=".55"/><circle cx="27" cy="-25" r="34" fill="#fff" opacity=".55"/><circle cx="0" cy="-25" r="90" fill="#fff" opacity=".22"/>`;
-  it.push([+z,`<g transform="translate(${X} ${Y}) scale(${k})"><g class="${r.includes('go')?'pop':''}">${g}</g></g>`])});
+  it.push([+z,`<g transform="translate(${X} ${Y}) scale(${k})"><g ${mv?near(mv[0],mv[1],+x,+z,pos):''}>${g}</g></g>`])});
  (p.s||[]).forEach(o=>{const[c,x,z,big]=o.split(' ');const[X,Y,k]=pos(+x,+z),m=(big||1)*.62*k;it.push([+z,`<g><path d="M${X} ${Y}V${Y-118*k*(big?1.15:1)}" stroke="#8b9199" stroke-width="${4*k}"/><g transform="translate(${X-50*m} ${Y-(150*(big?1.12:1))*k-50*m+50*m}) scale(${m})">${SIGNS[c].s}</g></g>`])});
  if(p.tl){const[X,Y,k]=pos(.95,p.tz||2);it.push([p.tz||2,`<g transform="translate(${X} ${Y}) scale(${k})"><path d="M0 0V-70" stroke="#555" stroke-width="5"/><rect x="-14" y="-142" width="28" height="74" rx="6" fill="#16181d" stroke="#fff"/>${['r','y','g'].map((c,i)=>`<circle cy="${-129+i*23}" r="9" fill="${p.tl.includes(c)?{r:'#ff3b30',y:'#ffb800',g:'#2ee06f'}[c]:'#3a3d42'}" ${p.tl.includes('*')?'class="blink"':''}/>`).join('')}</g>`])}
  if(p.xl){for(const x of[.95,-1.95]){const[X,Y,k]=pos(x,p.rail||2);it.push([p.rail||2,`<g transform="translate(${X} ${Y}) scale(${k*.9})"><path d="M0 0V-120" stroke="#ddd" stroke-width="6"/><g transform="translate(-30 -160) scale(.6)">${SIGNS.J12.s}</g><circle cx="-13" cy="-88" r="10" fill="#ff2a1a" class="blink"/><circle cx="13" cy="-88" r="10" fill="#7a1010"/>${x>0?'<path d="M0-40H-190" stroke="#fff" stroke-width="8"/><path d="M-10-40H-190" stroke="#d3121d" stroke-width="8" stroke-dasharray="26 26"/>':''}</g>`])}}
@@ -170,10 +174,11 @@ function drawP(p){const HY=150,W=400,H=330,night=p.sky==='night',fog=p.sky==='fo
  if(fog)s+=`<rect y="60" width="400" height="${p.vis||150}" fill="#d2d8dc" opacity=".82"/>`;
  if(p.sky==='rain')s+=`<g stroke="#e4eef5" stroke-width="1.600" opacity=".7">${Array.from({length:46},(_,i)=>`<path d="M${(i*67)%400} ${(i*41)%270}l-5 15"/>`).join('')}</g>`;
  if(night)s+=`<path d="M90 330 170 158h60l80 172z" fill="#fff6c9" opacity=".17"/>`;
+ if(p.own){const[x,z,...r]=p.own.split(' ');const[X,Y,k]=pos(+x,+z);s+=`<g transform="translate(${X} ${Y}) scale(${k})"><ellipse cy="-1" rx="44" ry="7" fill="#0004"/>${PV.car('#fbfbf9')}<path d="M-15-58h30v-5h-30z" fill="#0b57a8"/>${r.includes('R')?'<circle class="blink" cx="31" cy="-33" r="6" fill="#ff9d00"/>':''}${r.includes('L')?'<circle class="blink" cx="-31" cy="-33" r="6" fill="#ff9d00"/>':''}</g>`;return wrap(s,H)}
  // bonnet, dashboard, mirror
  s+=`<path d="M0 330V292q200-42 400 0v38z" fill="#101a2c"/><path d="M0 292q200-42 400 0" stroke="#33486b" stroke-width="2" fill="none"/>`;
  if(p.v)s+=`<g transform="translate(200 306)"><rect x="-46" y="-17" width="92" height="34" rx="8" fill="#000"/><text y="8" text-anchor="middle" font-size="22" font-weight="800" fill="#fff" font-family="Overpass,Arial">${p.v}<tspan font-size="11"> km/h</tspan></text></g>`;
  if(p.ind)s+=`<path class="blink" d="${p.ind==='R'?'M262 306l14-9v5h12v8h-12v5z':'M138 306l-14-9v5h-12v8h12v5z'}" fill="#2ee06f"/>`;
- s+=`<g transform="translate(286 8)"><rect width="104" height="34" rx="7" fill="#101a2c"/><rect x="4" y="4" width="96" height="26" rx="4" fill="${night?'#1d2a52':'#b9cddb'}"/><path d="M34 30 48 14h8l14 16z" fill="#666c74"/>${p.mir?`<g transform="translate(${p.mir==='bike'?74:52} 30) scale(${p.mir==='truck'?.18:.3})">${PV[p.mir==='car'?'front':p.mir](p.mir==='bike'?'#1f9d55':'#d9232e')}${p.mirblue?'<g class="blink" fill="#1a6dff"><circle cx="-18" cy="-94" r="13"/><circle cx="18" cy="-94" r="13"/></g>':''}</g>`:''}</g>`;
+ if(!p.nm)s+=`<g transform="translate(286 8)"><rect width="104" height="34" rx="7" fill="#101a2c"/><rect x="4" y="4" width="96" height="26" rx="4" fill="${night?'#1d2a52':'#b9cddb'}"/><path d="M34 30 48 14h8l14 16z" fill="#666c74"/>${p.mir?`<g transform="translate(${p.mir==='bike'?74:52} 30) scale(${p.mir==='truck'?.18:.3})">${PV[p.mir==='car'?'front':p.mir](p.mir==='bike'?'#1f9d55':'#d9232e')}${p.mirblue?'<g class="blink" fill="#1a6dff"><circle cx="-18" cy="-94" r="13"/><circle cx="18" cy="-94" r="13"/></g>':''}</g>`:''}</g>`;
  return wrap(s,H)}
 export { G, COL, SIGNS, signSvg, drawJ, drawB, drawR, drawP, order, parseJ, yields, vname, cap, wrap, veh, PV, miniSign };

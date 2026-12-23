@@ -68,7 +68,7 @@ export function plan(s) {
   if (next) out.push({ to: '/lesson/' + next.id, t: next.title, d: weakTodo ? 'Lesson picked from your weak spots' : 'Next lesson, about 3 minutes' });
   const m = mistakes(s).length; if (m) out.push({ to: '/run/mistakes', t: 'Fix my mistakes', d: `${m} question${m > 1 ? 's' : ''} to get right` });
   if (a.weak.length >= 2) out.push({ to: '/run/weak', t: 'Train weak spots', d: a.weak.slice(0, 2).map((w) => SKILL[w.id].title).join(', ') });
-  if (out.length < 4 && a.total >= 60) { const n = [1, 2, 3, 4].find((e) => !exams.some((x) => x.ref === String(e))); out.push({ to: n ? '/exam/' + n : '/exam/smart', t: n ? 'Mock exam ' + n : 'Smart exam', d: '50 questions in 30 minutes' }); }
+  if (out.length < 4 && a.total >= 60) { const n = [5, 1, 2, 3, 4].find((e) => !exams.some((x) => x.ref === String(e))); out.push({ to: n ? '/exam/' + n : '/exam/smart', t: n ? 'Mock exam ' + n : 'Smart exam', d: '50 questions in 30 minutes' }); }
   if (out.length < 3) { const t = TOPICS.slice().sort((x, y) => a.topics[x.id].n - a.topics[y.id].n)[0]; out.push({ to: '/run/module/' + t.id, t: 'Test: ' + TOPIC[t.id].name, d: 'Module test with 12 questions' }); }
   return out.slice(0, 4);
 }
